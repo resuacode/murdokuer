@@ -51,6 +51,10 @@
           </div>
 
           <aside class="side-panel">
+            <details class="panel-block intro-block" open>
+              <summary class="clue-heading" data-i18n="caseLabel">O CASO</summary>
+              <div id="intro" class="intro-text"></div>
+            </details>
             <div class="panel-block">
               <div class="panel-heading">
                 <span class="clue-heading" data-i18n="cluesTitle">AS PISTAS</span>
@@ -83,6 +87,7 @@
           <div class="eyebrow"><span></span> <span id="verdict-eyebrow" data-i18n="verdictEyebrow">TODO ENCAIXA</span></div>
           <h2 id="verdict-title" data-i18n="verdictQuestion">Quen é culpable?</h2>
           <p id="verdict-text" data-i18n="verdictPrompt">As pezas están no seu sitio. Sinala a persoa que estaba a soas coa vítima.</p>
+          <p id="verdict-epilogue" class="verdict-epilogue" hidden></p>
           <div id="suspects" class="suspect-choices"></div>
           <div class="verdict-actions"><button value="close" class="ghost" data-i18n="keepLooking">Seguir mirando</button></div>
         </form>

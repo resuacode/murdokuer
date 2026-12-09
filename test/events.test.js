@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EVENTS, activeEvent, endDate, isInWindow } from '../src/events.js';
+import { EVENTS, activeEvent, endDate, eventEdition, honoreeFor, isInWindow, stampEdition } from '../src/events.js';
 import { EVENT_LEVELS, clueHolds, countSolutions, generatePuzzle, OBJECTS } from '../src/puzzle.js';
 import { THEMES } from '../src/themes.js';
 
@@ -83,4 +83,16 @@ test('el mismo número de caso da casos distintos con y sin evento, y el mismo c
   assert.notDeepEqual(plain.roomGrid, nadal.roomGrid);
   assert.deepEqual(generatePuzzle('media', 123456, 'nadal'), nadal);
   assert.notDeepEqual(generatePuzzle('media', 123456, 'samain').roomGrid, nadal.roomGrid);
+});
+
+test('o Día das Letras Galegas de 2027 está dedicado a Neira Vilas', () => {
+  const letras = EVENTS.find((event) => event.id === 'letras');
+  assert.equal(eventEdition(letras, on('2026-12-09')), 2027);
+  assert.equal(eventEdition(letras, on('2027-05-17')), 2027);
+  assert.equal(eventEdition(letras, on('2027-06-02')), 2028);
+  assert.equal(honoreeFor('letras', 2027), 'neira');
+  assert.equal(honoreeFor('letras', 2028), null);
+  assert.equal(honoreeFor('nadal', 2027), null);
+  assert.equal(stampEdition({ event: 'letras' }, '2027').edition, 2027);
+  assert.equal(stampEdition({}).edition, undefined);
 });

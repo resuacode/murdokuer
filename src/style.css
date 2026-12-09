@@ -78,6 +78,7 @@ h2 { font-size: 34px; margin: 7px 0 0; }
 .case-label, .clue-heading, .board-heading { color: var(--accent); }
 h3 { font-size: clamp(25px, 3vw, 40px); line-height: 1.08; margin: 12px 0 14px; }
 .clues .story { font-size: 11px; line-height: 1.6; max-width: 360px; color: #839087; margin: 8px 0 23px; }
+.clues .story p { margin: 0 0 8px; }
 .clue-heading { margin-top: 18px; font-size: 8px; }
 .rules { margin: 8px 0 0; padding-left: 16px; font-size: 10.5px; line-height: 1.5; color: #4e5a52; max-width: 360px; }
 .rules li { margin-bottom: 4px; }

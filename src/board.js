@@ -39,7 +39,7 @@ export const clueEmoji = (puzzle, clue) => (clue.subject === undefined ? HOUSE_E
 // Enlace para jugar en línea un caso concreto.
 export function playUrl(puzzle, code = locale(), base = window.location.href) {
   const url = new URL('jugar.html', base);
-  url.search = new URLSearchParams({ ...(puzzle.event ? { evento: puzzle.event } : {}), nivel: puzzle.difficulty, caso: puzzle.seed, lang: code }).toString();
+  url.search = new URLSearchParams({ ...(puzzle.event ? { evento: puzzle.event, edicion: puzzle.edition } : {}), nivel: puzzle.difficulty, caso: puzzle.seed, lang: code }).toString();
   return url.toString();
 }
 
@@ -104,7 +104,7 @@ export function renderPeople(container, puzzle, { tag = 'div', decorate } = {}) 
 export function renderClues(container, puzzle, { decorate } = {}) {
   container.replaceChildren(...puzzle.clues.map((clue, index) => {
     const item = make('li');
-    item.append(make('span', 'emoji', clueEmoji(puzzle, clue)), make('span', 'clue-text', content.clueText(puzzle, clue, locale())));
+    item.append(make('span', 'emoji', clueEmoji(puzzle, clue)), make('span', 'clue-text', content.clueDisplay(puzzle, clue, index, locale())));
     decorate?.(item, index);
     return item;
   }));
@@ -113,3 +113,10 @@ export function renderClues(container, puzzle, { decorate } = {}) {
 export function renderRules(container, puzzle) {
   container.replaceChildren(...rules(puzzle).map((rule) => make('li', '', rule)));
 }
+
+// Introducción del caso en párrafos (varios en los eventos).
+export function renderIntro(container, puzzle) {
+  container.replaceChildren(...content.introFor(puzzle, locale()).map((paragraph) => make('p', '', paragraph)));
+}
+
+export const epilogue = (puzzle, code = locale()) => content.epilogueFor(puzzle, code);

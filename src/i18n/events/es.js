@@ -131,7 +131,7 @@ export default {
     letras: {
       name: 'Letras Gallegas',
       tagline: 'Un misterio entre libros por el Día de las Letras Gallegas.',
-      story: 'En la víspera del Día de las Letras Gallegas, durante la presentación de un libro, alguien cayó para no volver a levantarse. Coloca a los asistentes en el plano y descubre quién se quedó a solas con la víctima.',
+      story: 'En la víspera del Día de las Letras Gallegas, alguien robó la joya de la exposición de la biblioteca. Coloca a los asistentes en el plano y descubre quién estuvo a solas con la víctima del robo.',
       titles: [['El último', 'capítulo'], ['Muerte', 'en la imprenta'], ['El manuscrito', 'perdido'], ['Versos', 'envenenados']],
       rooms: {
         lectura: { name: 'Sala de lectura', in: 'en la sala de lectura' }, arquivo: { name: 'Archivo', in: 'en el archivo' },

@@ -1,6 +1,6 @@
 import { DIFFICULTIES, EVENT_LEVELS, canOccupy, cellLabel } from './puzzle.js';
-import { currentEvent, findEvent } from './events.js';
-import { caseTitle, levelLabel, personText, playUrl, renderBoard, renderClues, renderRules, roomText } from './board.js';
+import { currentEvent, eventEdition, findEvent, stampEdition } from './events.js';
+import { caseTitle, epilogue, levelLabel, personText, playUrl, renderBoard, renderClues, renderIntro, renderRules, roomText } from './board.js';
 import { createPuzzle } from './generate.js';
 import {
   clueStatus, conflicts, formatTime, giveHint, isComplete, isSolved, newGame, personAt, place, remove, reveal, toggleMark, wrongPlacements,
@@ -30,6 +30,8 @@ const elements = {
   verdictEyebrow: $('#verdict-eyebrow'),
   suspects: $('#suspects'),
   eventBadge: $('#event-badge'),
+  intro: $('#intro'),
+  verdictEpilogue: $('#verdict-epilogue'),
 };
 
 const MARK = 'mark';
@@ -94,7 +96,7 @@ function renderHeader() {
   elements.eventBadge.hidden = !event;
   if (event) {
     elements.eventBadge.style.setProperty('--event-accent', event.accent);
-    elements.eventBadge.textContent = `${event.emoji} ${t('eventBadge', eventText(event.id, locale()).name)}`;
+    elements.eventBadge.textContent = `${event.emoji} ${t('eventBadge', eventText(event.id, locale(), puzzle.edition ?? null).name)}`;
   }
 }
 
@@ -303,6 +305,9 @@ function renderVerdict() {
       extras: extras.length ? extras.join(' · ') : t('noHelp'),
       gender: murderer.gender,
     });
+    const text = epilogue(puzzle);
+    elements.verdictEpilogue.hidden = !text;
+    elements.verdictEpilogue.textContent = text ? `${t('epilogueTitle')} · ${text}` : '';
     const again = document.createElement('button');
     again.type = 'button';
     again.textContent = t('anotherCase', levelLabel(puzzle).toLowerCase());
@@ -310,6 +315,7 @@ function renderVerdict() {
     elements.suspects.append(again);
     return;
   }
+  elements.verdictEpilogue.hidden = true;
   elements.verdictTitle.textContent = t('verdictQuestion');
   if (verdict.wrong === undefined) elements.verdictText.textContent = t('verdictPrompt');
   else {
@@ -434,15 +440,15 @@ async function share() {
 
 function updateUrl() {
   const url = new URL(window.location.href);
-  url.search = new URLSearchParams({ ...(puzzle.event ? { evento: puzzle.event } : {}), nivel: puzzle.difficulty, caso: puzzle.seed, lang: locale() }).toString();
+  url.search = new URLSearchParams({ ...(puzzle.event ? { evento: puzzle.event, edicion: puzzle.edition } : {}), nivel: puzzle.difficulty, caso: puzzle.seed, lang: locale() }).toString();
   window.history.replaceState(null, '', url);
 }
 
-async function startCase(difficulty, seed, event = null) {
+async function startCase(difficulty, seed, event = null, edition = null) {
   sayKey('preparing');
   elements.board.classList.add('loading');
   try {
-    puzzle = await createPuzzle(difficulty, seed, event);
+    puzzle = stampEdition(await createPuzzle(difficulty, seed, event), edition);
   } catch (error) {
     console.error(error);
     sayKey('loadError');
@@ -458,6 +464,7 @@ async function startCase(difficulty, seed, event = null) {
   if (!event) savePreference('nivel', difficulty);
   updateUrl();
   renderRules($('#rules'), puzzle);
+  renderIntro(elements.intro, puzzle);
   buildLevelPicker();
   renderHeader();
   renderAll();
@@ -491,7 +498,7 @@ function buildLevelPicker() {
   for (const [key, settings] of Object.entries(DIFFICULTIES)) elements.levels.append(chip(key, settings, null));
   const event = puzzle?.event ? findEvent(puzzle.event) : currentEvent();
   if (!event) return;
-  const name = eventText(event.id, locale()).name;
+  const name = eventText(event.id, locale(), puzzle?.event === event.id ? puzzle.edition : eventEdition(event)).name;
   const group = document.createElement('div');
   group.className = 'event-chips';
   group.style.setProperty('--event-accent', event.accent);
@@ -565,6 +572,7 @@ onLocaleChange(() => {
   buildLevelPicker();
   if (!puzzle) return;
   renderRules($('#rules'), puzzle);
+  renderIntro(elements.intro, puzzle);
   updateUrl();
   renderHeader();
   renderAll();
@@ -579,7 +587,7 @@ const validSeed = Number.isInteger(seed) && seed > 0 ? seed : undefined;
 // Un enlace de evento (p. ej. de un PDF impreso) abre ese caso aunque el evento ya no esté activo.
 const linkedEvent = findEvent(params.get('evento'));
 if (linkedEvent && EVENT_LEVELS[requested]) {
-  startCase(requested, validSeed, linkedEvent.id);
+  startCase(requested, validSeed, linkedEvent.id, params.get('edicion'));
 } else {
   const difficulty = DIFFICULTIES[requested] ? requested : DIFFICULTIES[readPreference('nivel')] ? readPreference('nivel') : 'media';
   startCase(difficulty, validSeed);

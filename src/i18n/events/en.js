@@ -131,7 +131,7 @@ export default {
     letras: {
       name: 'Letras Galegas',
       tagline: 'A mystery among books for Galician Literature Day.',
-      story: 'On the eve of Galician Literature Day, during a book launch, someone fell and never got up again. Place the guests on the floor plan and work out who was left alone with the victim.',
+      story: 'On the eve of Galician Literature Day, someone stole the star of the library’s exhibition. Place the guests on the floor plan and work out who was alone with the victim of the theft.',
       titles: [['The final', 'chapter'], ['Death', 'at the print shop'], ['The lost', 'manuscript'], ['Poisoned', 'verses']],
       rooms: {
         lectura: { name: 'Reading room', in: 'in the reading room' }, arquivo: { name: 'Archive', in: 'in the archive' },

@@ -11,9 +11,16 @@ import esEvents from './events/es.js';
 import enEvents from './events/en.js';
 import frEvents from './events/fr.js';
 import ptEvents from './events/pt.js';
+import glStories from './stories/gl.js';
+import esStories from './stories/es.js';
+import enStories from './stories/en.js';
+import frStories from './stories/fr.js';
+import ptStories from './stories/pt.js';
+import { honoreeFor } from '../events.js';
 
 export const LOCALES = { gl, es, en, fr, pt };
 export const EVENT_LOCALES = { gl: glEvents, es: esEvents, en: enEvents, fr: frEvents, pt: ptEvents };
+export const STORY_LOCALES = { gl: glStories, es: esStories, en: enStories, fr: frStories, pt: ptStories };
 export const LOCALE_ORDER = ['gl', 'es', 'en', 'fr', 'pt'];
 export const DEFAULT_LOCALE = 'gl';
 
@@ -29,7 +36,10 @@ const BASE_NAMES = {
 for (const code of LOCALE_ORDER) {
   const dict = LOCALES[code];
   const extra = EVENT_LOCALES[code];
-  dict.ui = { ...dict.ui, ...extra.ui };
+  const { ui: storyUi, honorees, ...stories } = STORY_LOCALES[code];
+  dict.ui = { ...dict.ui, ...extra.ui, ...storyUi };
+  dict.stories = stories;
+  dict.honorees = honorees;
   dict.objects = { ...dict.objects, ...extra.objects };
   dict.events = extra.events;
   for (const [event, texts] of Object.entries(extra.events)) {
@@ -54,16 +64,43 @@ export const roomText = (puzzle, index, code) => dictionary(code).rooms[puzzle.r
 export const objectText = (key, code) => ({ key, pose: OBJECTS[key].pose, ...dictionary(code).objects[key] });
 export const levelName = (difficulty, code) => dictionary(code).levels[difficulty];
 
-// Textos del evento (nombre, lema, historia…) o null si el caso no es de un evento.
-export const eventText = (event, code) => (event ? dictionary(code).events[event] : null);
+/**
+ * Textos de un evento (nombre, lema, historia, títulos, introducción, fuentes de las pistas y
+ * epílogo) en una edición concreta: si esa edición tiene persona homenajeada (Letras Galegas),
+ * sus textos sustituyen a los genéricos. Null si no hay evento.
+ */
+export function eventText(event, code, edition = null) {
+  if (!event) return null;
+  const dict = dictionary(code);
+  const honoree = honoreeFor(event, edition);
+  return { ...dict.events[event], ...dict.stories[event], ...(honoree ? dict.honorees[honoree] : {}) };
+}
+
+const puzzleEventText = (puzzle, code) => eventText(puzzle.event, code, puzzle.edition ?? null);
 
 export function caseTitle(puzzle, code) {
-  const titles = puzzle.event ? eventText(puzzle.event, code).titles : dictionary(code).titles;
+  const titles = puzzle.event ? puzzleEventText(puzzle, code).titles : dictionary(code).titles;
   const [title, subtitle] = titles[puzzle.titleIndex];
   return { title, subtitle };
 }
 
-export const storyFor = (puzzle, code) => (puzzle?.event ? eventText(puzzle.event, code).story : dictionary(code).story);
+export const storyFor = (puzzle, code) => (puzzle?.event ? puzzleEventText(puzzle, code).story : dictionary(code).story);
+
+// Introducción del caso: varios párrafos en los eventos, la historia breve en el juego normal.
+export function introFor(puzzle, code) {
+  if (!puzzle?.event) return [dictionary(code).story];
+  return puzzleEventText(puzzle, code).intro({ victim: personText(puzzle, puzzle.victim, code) });
+}
+
+// Epílogo de la solución (solo en los eventos).
+export function epilogueFor(puzzle, code) {
+  if (!puzzle?.event) return null;
+  return puzzleEventText(puzzle, code).epilogue({
+    murderer: personText(puzzle, puzzle.murderer, code),
+    victim: personText(puzzle, puzzle.victim, code),
+    roomIn: roomText(puzzle, puzzle.crimeRoom, code).in,
+  });
+}
 
 // Las reglas; la de los muebles nombra los que hay en el escenario del caso.
 export function rulesFor(puzzle, code) {
@@ -100,6 +137,34 @@ export function clueText(puzzle, clue, code) {
     distance: clue.distance,
     count: clue.count,
   });
+}
+
+// Orden de las fuentes de las pistas de un caso: sale del número de caso, así que es el mismo
+// en todos los idiomas y recorre todas las fuentes antes de repetir ninguna.
+function frameOrder(seed, count) {
+  const order = Array.from({ length: count }, (_, index) => index);
+  let state = (seed * 2654435761) >>> 0;
+  for (let i = count - 1; i > 0; i--) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const j = state % (i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+const STARTS_WITH_PERSON = new Set(['roomCount', 'emptyRooms']);
+
+/**
+ * Texto de una pista tal como se muestra. En los eventos va precedida de una fuente temática
+ * («Segundo as pegadas na neve, …»); las que no empiezan por un nombre propio pasan a minúscula.
+ */
+export function clueDisplay(puzzle, clue, index, code) {
+  const text = clueText(puzzle, clue, code);
+  if (!puzzle.event) return text;
+  const frames = puzzleEventText(puzzle, code).frames;
+  const frame = frames[frameOrder(puzzle.seed, frames.length)[index % frames.length]];
+  const body = STARTS_WITH_PERSON.has(clue.type) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+  return frame + body;
 }
 
 // Nombre de nivel apto para un nombre de archivo: «Difícil» → «dificil».

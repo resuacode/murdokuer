@@ -60,6 +60,22 @@ Se juega en línea o se descarga en PDF como siempre, y también tiene opciones 
 | Entroido | 1 feb – 1 mar | Vila en festa |
 | Letras Galegas | 1 may – 1 jun | Biblioteca e imprenta (personaxes ficticios) |
 
+- **Relato:** cada caso de evento trae una introducción de tres párrafos (con la víctima de ese
+  caso), pistas presentadas por fuentes temáticas («Segundo as pegadas na neve, …», «Polas
+  manchas de xiz no chan, sábese isto: …») y un epílogo que cuenta cómo pasó. Los textos están
+  en [src/i18n/stories/](src/i18n/stories/). El orden de las fuentes sale del número de caso, así
+  que es el mismo en todos los idiomas.
+- **PDF de los eventos (4 páginas, 2 hojas a doble cara):** 1) introducción, reglas e
+  implicados; 2) pistas y plano; 3) notas del detective con un plano en blanco para hacer
+  pruebas; 4) solución con el epílogo. En el cuadernillo, cada caso de evento ocupa sus 4 páginas.
+- **Letras Galegas y la persona homenajeada:** en [src/events.js](src/events.js), `honorees`
+  asigna a cada año su homenajeado (`2027: 'neira'`, Xosé Neira Vilas). Esa edición usa textos
+  propios (`honorees` en src/i18n/stories): una exposición de homenaje en la que roban un
+  ejemplar de la primera edición de «Memorias dun neno labrego» (1961). El autor no es un
+  personaje del caso. Los años sin homenajeado configurado usan el texto genérico. Cada caso
+  guarda su edición (`?edicion=2027` en el enlace), así que un PDF impreso sigue mostrando el
+  mismo texto. Para un año nuevo basta con añadir `2028: 'id'` y sus textos en los cinco idiomas.
+- Volta ao cole y Letras Galegas son relatos de robo, no de asesinato.
 - **Activar o desactivar:** cambia `enabled` del evento en [src/events.js](src/events.js) y
   vuelve a desplegar. Ahí también están las fechas, el color y el emoji de cada evento.
 - **Solapes:** solo se muestra un evento a la vez; si dos coinciden, gana el que acaba de

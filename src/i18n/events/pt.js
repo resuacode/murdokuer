@@ -131,7 +131,7 @@ export default {
     letras: {
       name: 'Letras Galegas',
       tagline: 'Um mistério entre livros pelo Dia das Letras Galegas.',
-      story: 'Na véspera do Dia das Letras Galegas, durante a apresentação de um livro, alguém caiu para não mais se levantar. Coloca os presentes no mapa e descobre quem ficou sozinho com a vítima.',
+      story: 'Na véspera do Dia das Letras Galegas, alguém roubou a joia da exposição da biblioteca. Coloca os presentes no mapa e descobre quem esteve sozinho com a vítima do roubo.',
       titles: [['O último', 'capítulo'], ['Morte', 'na tipografia'], ['O manuscrito', 'perdido'], ['Versos', 'envenenados']],
       rooms: {
         lectura: { name: 'Sala de leitura', in: 'na sala de leitura' }, arquivo: { name: 'Arquivo', in: 'no arquivo' },

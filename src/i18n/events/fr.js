@@ -131,7 +131,7 @@ export default {
     letras: {
       name: 'Letras Galegas',
       tagline: 'Un mystère entre les livres pour la Journée des lettres galiciennes.',
-      story: 'À la veille de la Journée des lettres galiciennes, pendant la présentation d’un livre, quelqu’un est tombé pour ne plus se relever. Placez les invités sur le plan et découvrez qui s’est retrouvé seul avec la victime.',
+      story: 'À la veille de la Journée des lettres galiciennes, quelqu’un a volé le joyau de l’exposition de la bibliothèque. Placez les invités sur le plan et découvrez qui s’est retrouvé seul avec la victime du vol.',
       titles: [['Le dernier', 'chapitre'], ['Mort', 'à l’imprimerie'], ['Le manuscrit', 'perdu'], ['Des vers', 'empoisonnés']],
       rooms: {
         lectura: { name: 'Salle de lecture', in: 'dans la salle de lecture' }, arquivo: { name: 'Archives', in: 'aux archives' },

@@ -10,7 +10,8 @@ export const EVENTS = [
   { id: 'veran', enabled: true, start: '07-01', end: '09-01', accent: '#15697b', emoji: '☀️' },
   { id: 'volta', enabled: true, start: '09-01', end: '09-20', accent: '#34508c', emoji: '🎒' },
   { id: 'entroido', enabled: true, start: '02-01', end: '03-01', accent: '#6f3482', emoji: '🎭' },
-  { id: 'letras', enabled: true, start: '05-01', end: '06-01', accent: '#24506a', emoji: '📖' },
+  // `honorees`: persoa homenaxeada no Día das Letras Galegas de cada ano (textos en src/i18n/stories).
+  { id: 'letras', enabled: true, start: '05-01', end: '06-01', accent: '#24506a', emoji: '📖', honorees: { 2027: 'neira' } },
 ];
 
 export const EVENT_LEVEL_KEYS = ['facil', 'media', 'dificil'];
@@ -57,4 +58,21 @@ export function activeEvent(date = new Date(), { preview = null, events = EVENTS
 export function currentEvent() {
   const preview = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('evento') : null;
   return activeEvent(new Date(), { preview });
+}
+
+/** Edición (año) del evento: la de la ventana que contiene `date` o, si no, la próxima. */
+export function eventEdition(event, date = new Date()) {
+  if (isInWindow(event, date)) return startDate(event, date).getFullYear();
+  const [month, day] = parse(event.start);
+  const thisYear = new Date(date.getFullYear(), month - 1, day);
+  return thisYear >= date ? date.getFullYear() : date.getFullYear() + 1;
+}
+
+/** Persona homenajeada en esa edición del evento (solo Letras Galegas), o null. */
+export const honoreeFor = (eventId, edition) => findEvent(eventId)?.honorees?.[edition] ?? null;
+
+/** Anota en un caso de evento su edición (la indicada o la del evento en la fecha actual). */
+export function stampEdition(puzzle, edition = null) {
+  if (puzzle?.event) puzzle.edition = Number(edition) || eventEdition(findEvent(puzzle.event));
+  return puzzle;
 }

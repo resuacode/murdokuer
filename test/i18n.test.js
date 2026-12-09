@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIFFICULTIES, OBJECTS, TITLE_COUNT, generatePuzzle } from '../src/puzzle.js';
-import { LOCALES, LOCALE_ORDER, DEFAULT_LOCALE, caseTitle, clueText, personText, roomText, rulesFor, storyFor } from '../src/i18n/content.js';
+import { LOCALES, LOCALE_ORDER, DEFAULT_LOCALE, STORY_LOCALES, caseTitle, clueDisplay, clueText, epilogueFor, eventText, introFor, personText, roomText, rulesFor, storyFor } from '../src/i18n/content.js';
 import { THEMES } from '../src/themes.js';
 import { EVENTS } from '../src/events.js';
 
@@ -97,13 +97,20 @@ const allStrings = (code) => {
   const events = Object.values(dict.events).flatMap((event) => [event.name, event.tagline, event.story, ...event.titles.flat(), ...Object.values(event.rooms).flatMap((room) => [room.name, room.in])]);
   const objects = Object.values(dict.objects).flatMap((object) => Object.values(object));
   const rules = [null, ...Object.keys(THEMES)].flatMap((event) => rulesFor(event ? { event } : null, code));
-  return [...ui, ...rules, dict.story, ...events, ...objects, ...dict.titles.flat(), ...Object.values(dict.roles), ...syntheticTexts(code)].join('\n').replace(/<[^>]+>/g, ' ');
+  // Relatos de los eventos (incluida la edición con homenaje) con un caso de ejemplo.
+  const stories = [null, 2027].flatMap((edition) => Object.keys(THEMES).flatMap((event) => {
+    const puzzle = { ...generatePuzzle('facil', 4321, event), edition };
+    const texts = eventText(event, code, edition);
+    return [texts.name, texts.tagline, texts.story, ...texts.titles.flat(), ...introFor(puzzle, code), epilogueFor(puzzle, code), ...puzzle.clues.map((clue, i) => clueDisplay(puzzle, clue, i, code)), ...texts.frames];
+  }));
+  return [...ui, ...rules, dict.story, ...events, ...objects, ...stories, ...dict.titles.flat(), ...Object.values(dict.roles), ...syntheticTexts(code)].join('\n').replace(/<[^>]+>/g, ' ');
 };
 
 test('el gallego no mezcla formas castellanas ni portuguesas', () => {
   const text = allStrings('gl');
   // Castellano: artículos y conjunciones que no existen en gallego.
-  assert.doesNotMatch(text, /\b(el|los|las|y|hay|muy|está en la|ningún mueble|también|ayuda|casilla)\b/i);
+  // («el» é o pronome galego, así que non se comproba).
+  assert.doesNotMatch(text, /\b(del|al|los|las|y|hay|muy|está en la|ningún mueble|también|ayuda|casilla)\b/i);
   // Portugués: grafías y palabras que no son gallegas.
   assert.doesNotMatch(text, /ção|ções|ã|õ|\b(não|em|uma|um|você|ninguém|também|lh)\b/i);
   // Nada de preposición «a» ante complemento directo de persoa («Colocando a Alba»).
@@ -158,3 +165,41 @@ for (const code of LOCALE_ORDER) {
     }
   });
 }
+
+for (const code of LOCALE_ORDER) {
+  test(`[${code}] cada evento ten introdución, fontes das pistas e epílogo`, () => {
+    const reference = STORY_LOCALES.gl;
+    const stories = STORY_LOCALES[code];
+    assert.deepEqual(keys(stories), keys(reference));
+    for (const event of Object.keys(THEMES)) {
+      for (const edition of [null, 2027]) {
+        const puzzle = { ...generatePuzzle('dificil', 8800, event), edition };
+        const texts = eventText(event, code, edition);
+        assert.equal(texts.frames.length, 8, `${code}.${event} fontes`);
+        assert.equal(texts.titles.length, THEMES[event].titleCount, `${code}.${event} títulos`);
+        const intro = introFor(puzzle, code);
+        assert.equal(intro.length, 3, `${code}.${event} introdución`);
+        for (const text of [...intro, epilogueFor(puzzle, code)]) {
+          assert.ok(text.length > 40 && !/undefined|\$\{/.test(text), `${code}.${event}: ${text}`);
+        }
+        puzzle.clues.forEach((clue, index) => {
+          const text = clueDisplay(puzzle, clue, index, code);
+          assert.match(text, /^[A-ZÁÉÍÓÚÀÂÊÔÕÇÑÈÉÎÜ][^]*\.$/u, `${code}: ${text}`);
+          assert.doesNotMatch(text, /undefined|\s{2}/, `${code}: ${text}`);
+        });
+      }
+    }
+    // A homenaxe só aparece na edición que a ten.
+    const neira = eventText('letras', code, 2027);
+    assert.match(neira.intro({ victim: { name: 'X', role: 'r', gender: 'f' } }).join(' '), /Neira Vilas/);
+    assert.doesNotMatch(eventText('letras', code, 2028).intro({ victim: { name: 'X', role: 'r', gender: 'f' } }).join(' '), /Neira Vilas/);
+  });
+}
+
+test('as fontes das pistas seguen a mesma orde en todas as linguas e non se repiten antes de tempo', () => {
+  const puzzle = { ...generatePuzzle('dificil', 5151, 'nadal'), edition: 2026 };
+  const order = (code) => puzzle.clues.map((clue, i) => LOCALES[code].stories.nadal.frames.findIndex((frame) => clueDisplay(puzzle, clue, i, code).startsWith(frame)));
+  const gl = order('gl');
+  for (const code of LOCALE_ORDER) assert.deepEqual(order(code), gl, code);
+  assert.equal(new Set(gl.slice(0, 8)).size, Math.min(8, gl.length));
+});
