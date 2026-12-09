@@ -1,11 +1,13 @@
-import { DIFFICULTIES } from './puzzle.js';
+import { DIFFICULTIES, EVENT_LEVELS } from './puzzle.js';
 import { caseTitle, levelLabel, playUrl, renderBoard, renderClues, renderPeople, renderRules, story } from './board.js';
 import { createPuzzle, createPuzzles, parallelism } from './generate.js';
 import { downloadBooklet, downloadPdf } from './pdf.js';
-import { BOOKLET_DEFAULT, BOOKLET_MIN, MIXED, bookletLevels, bookletLimit, clampCount, estimateSeconds } from './booklet.js';
+import { BOOKLET_DEFAULT, BOOKLET_MIN, MIXED, bookletLevels, bookletLimit, clampCount, estimateSeconds, parseLevel } from './booklet.js';
 import { locale, mountLanguagePicker, onLocaleChange, t, translateDocument } from './i18n/index.js';
-import { levelName, slug } from './i18n/content.js';
+import { dictionary, eventText, levelName, slug } from './i18n/content.js';
+import { currentEvent, endDate } from './events.js';
 import './style.css';
+import { applyEventTheme } from './event-theme.js';
 
 const elements = {
   board: document.querySelector('#board'),
@@ -30,8 +32,8 @@ function render(puzzle = previewPuzzle) {
   elements.title.replaceChildren(title, document.createElement('br'), Object.assign(document.createElement('em'), { textContent: subtitle }));
   elements.number.textContent = ` / ${t('caseNumber', puzzle.caseNumber)}`;
   elements.level.textContent = t('levelLine', levelLabel(puzzle).toUpperCase(), puzzle.size);
-  elements.story.textContent = story();
-  renderRules(elements.rules);
+  elements.story.textContent = story(puzzle);
+  renderRules(elements.rules, puzzle);
   renderPeople(elements.people, puzzle);
   renderClues(elements.clues, puzzle);
   renderBoard(elements.board, puzzle);
@@ -71,6 +73,67 @@ async function downloadOne(difficulty) {
   }
 }
 
+// ---- Edición especial (evento de temporada) ------------------------------------------
+
+const event = currentEvent();
+applyEventTheme(event?.id);
+const banner = {
+  section: document.querySelector('#event'),
+  emoji: document.querySelector('#event-emoji'),
+  kicker: document.querySelector('#event-kicker'),
+  name: document.querySelector('#event-name'),
+  tagline: document.querySelector('#event-tagline'),
+  levels: document.querySelector('#event-levels'),
+  status: document.querySelector('#event-status'),
+};
+
+function renderEvent() {
+  if (!event) return;
+  const code = locale();
+  const texts = eventText(event.id, code);
+  const end = endDate(event);
+  const until = t('formatDate', end.getDate(), end.getMonth());
+  banner.section.hidden = false;
+  banner.section.style.setProperty('--event-accent', event.accent);
+  banner.emoji.textContent = event.emoji;
+  banner.kicker.textContent = `${t('eventKicker')} · ${t('eventUntil', until)}`;
+  banner.name.textContent = texts.name;
+  banner.tagline.textContent = texts.tagline;
+  banner.levels.setAttribute('aria-label', t('eventLevelsAria', texts.name));
+  banner.levels.replaceChildren(...Object.entries(EVENT_LEVELS).map(([key, settings]) => {
+    const card = document.createElement('div');
+    card.className = 'event-level';
+    card.innerHTML = '<b></b><small></small><div class="event-actions"><a class="event-play"></a><button type="button" class="event-pdf"></button></div>';
+    card.querySelector('b').textContent = levelName(key, code);
+    card.querySelector('small').textContent = `${settings.size} × ${settings.size}`;
+    const play = card.querySelector('.event-play');
+    play.href = `jugar.html?${new URLSearchParams({ evento: event.id, nivel: key, lang: code })}`;
+    play.textContent = `▶ ${t('eventPlay')}`;
+    const pdf = card.querySelector('.event-pdf');
+    pdf.textContent = `↓ ${t('eventPdf')}`;
+    pdf.addEventListener('click', () => downloadEventCase(key));
+    return card;
+  }));
+}
+
+async function downloadEventCase(difficulty) {
+  const buttons = [...banner.levels.querySelectorAll('button')];
+  const code = locale();
+  buttons.forEach((item) => { item.disabled = true; });
+  banner.status.textContent = t('preparing');
+  try {
+    const puzzle = await createPuzzle(difficulty, undefined, event.id);
+    downloadPdf(puzzle, playUrl(puzzle, code), code);
+    render(puzzle);
+    banner.status.textContent = t('caseReady', levelLabel(puzzle).toLowerCase());
+  } catch (error) {
+    console.error(error);
+    banner.status.textContent = t('pdfError');
+  } finally {
+    buttons.forEach((item) => { item.disabled = false; });
+  }
+}
+
 // ---- Cuadernillo --------------------------------------------------------------------
 
 const booklet = {
@@ -88,11 +151,27 @@ const booklet = {
   progressText: document.querySelector('#booklet-progress-text'),
   cancel: document.querySelector('#booklet-cancel'),
   status: document.querySelector('#booklet-status'),
+  eventGroup: document.querySelector('#booklet-event'),
+  eventLegend: document.querySelector('#booklet-event-legend'),
+  eventLevels: document.querySelector('#booklet-event-levels'),
 };
 
-const CHOICES = [...Object.keys(DIFFICULTIES), MIXED];
-const choiceLabel = (key) => (key === MIXED ? t('mixedLabel') : levelName(key, locale()));
-const choiceDetail = (key) => (key === MIXED ? t('mixedDetail') : `${DIFFICULTIES[key].size} × ${DIFFICULTIES[key].size}`);
+// Opciones del cuadernillo: niveles normales, mezcla y, si hay evento activo, los suyos.
+const BASE_CHOICES = [...Object.keys(DIFFICULTIES), MIXED];
+const EVENT_CHOICES = event ? [...Object.keys(EVENT_LEVELS), MIXED].map((key) => `${event.id}:${key}`) : [];
+const CHOICES = [...BASE_CHOICES, ...EVENT_CHOICES];
+function choiceLabel(key) {
+  const { difficulty } = parseLevel(key);
+  return difficulty === MIXED ? t('mixedLabel') : levelName(difficulty, locale());
+}
+function choiceDetail(key) {
+  const { event: isEvent, difficulty } = parseLevel(key);
+  const levels = isEvent ? EVENT_LEVELS : DIFFICULTIES;
+  if (difficulty !== MIXED) return `${levels[difficulty].size} × ${levels[difficulty].size}`;
+  if (!isEvent) return t('mixedDetail');
+  const sizes = Object.values(EVENT_LEVELS).map((level) => level.size);
+  return `${sizes[0]} × ${sizes[0]} → ${sizes.at(-1)} × ${sizes.at(-1)}`;
+}
 
 function readStored() {
   try { return JSON.parse(localStorage.getItem('murdokuer:cuadernillo')) ?? {}; } catch { return {}; }
@@ -109,6 +188,12 @@ let note = '';
 
 function renderBookletOptions() {
   booklet.levels.replaceChildren();
+  booklet.eventGroup.hidden = !event;
+  booklet.eventLevels.replaceChildren();
+  if (event) {
+    booklet.eventGroup.style.setProperty('--event-accent', event.accent);
+    booklet.eventLegend.textContent = `${event.emoji} ${t('bookletEventLegend', eventText(event.id, locale()).name)}`;
+  }
   for (const key of CHOICES) {
     const label = document.createElement('label');
     label.className = 'booklet-option';
@@ -126,7 +211,7 @@ function renderBookletOptions() {
       note = before !== count ? t('limitAdjusted', count) : '';
       updateBooklet();
     });
-    booklet.levels.append(label);
+    (EVENT_CHOICES.includes(key) ? booklet.eventLevels : booklet.levels).append(label);
   }
 }
 
@@ -145,9 +230,9 @@ function updateBooklet() {
   const levels = bookletLevels(choice, count);
   const seconds = estimateSeconds(levels, parallelism());
   let mix = '';
-  if (choice === MIXED) {
-    const parts = Object.keys(DIFFICULTIES)
-      .map((key) => [levelName(key, locale()), levels.filter((level) => level === key).length])
+  if (parseLevel(choice).difficulty === MIXED) {
+    const parts = [...new Set(levels)]
+      .map((key) => [levelName(parseLevel(key).difficulty, locale()), levels.filter((level) => level === key).length])
       .filter(([, n]) => n)
       .map(([label, n]) => t('mixItem', label, n));
     mix = ` (${parts.join(', ')})`;
@@ -207,7 +292,8 @@ booklet.form.addEventListener('submit', async (event) => {
       signal: controller.signal,
       onProgress: (done, total) => showProgress((done / total) * 0.85, done < total ? t('generating', done, total) : t('assembling')),
     });
-    const suffix = slug(choice === MIXED ? t('mixedLabel') : levelName(choice, code));
+    const parsed = parseLevel(choice);
+    const suffix = slug([parsed.event ? eventText(parsed.event, code).name : '', parsed.difficulty === MIXED ? t('mixedLabel') : levelName(parsed.difficulty, code)].filter(Boolean).join(' '));
     await downloadBooklet(puzzles, {
       code,
       urlFor: (puzzle) => playUrl(puzzle, code),
@@ -234,6 +320,7 @@ booklet.cancel.addEventListener('click', () => running?.abort());
 
 function renderAll() {
   document.title = t('metaTitleHome');
+  renderEvent();
   renderLevelButtons();
   renderBookletOptions();
   updateBooklet();

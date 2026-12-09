@@ -1,0 +1,123 @@
+/* Estilo temático de la web durante los eventos de temporada.
+   Se activa con <html data-event="…"> (ver src/event-theme.js). Cada tema redefine la paleta
+   de src/style.css y añade una decoración de fondo discreta. Contrastes comprobados (WCAG AA):
+   texto blanco sobre el color principal ≥ 6:1 y textos de acento sobre el fondo ≥ 5:1. */
+
+/* ---- Decoración común ---- */
+html[data-event] body::before,
+html[data-event] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-event] .intro { position: relative; }
+/* Emoji del evento, grande y muy tenue, junto al titular. */
+html[data-event] .intro::before {
+  content: var(--event-emoji, '');
+  position: absolute;
+  top: 34px;
+  right: max(4%, calc((100% - 1120px) / 2));
+  font-size: clamp(90px, 13vw, 170px);
+  line-height: 1;
+  opacity: .13;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+html[data-event] .site-header { border-bottom-color: color-mix(in srgb, var(--primary) 25%, var(--line)); }
+
+/* ---- Nadal: rojo e verde acivro, copos de neve que caen amodo ---- */
+html[data-event="nadal"] {
+  --bg: #f7f1ec; --paper: #fffdfa;
+  --primary: #9a2f2b; --primary-dark: #6e1f1c; --primary-ink: #5a1e1b;
+  --accent: #2f6b4a; --accent-soft: #c9a24a; --focus: #d9a7a3; --on-primary-soft: #f3cfcb;
+  --band: #f1e4dc; --band-deep: #e9d5ca; --hover: #f4e3de; --tint: #f6ebe6;
+  --line: #e8d9cf; --line-strong: #dcc3b6;
+}
+html[data-event="nadal"] body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%239a2f2b' stroke-width='1.3' stroke-linecap='round' opacity='.16'%3E%3Cpath d='M24 14v20M15.3 19l17.4 10M15.3 29l17.4-10'/%3E%3Cpath d='M88 70v14M82 73l12 8M82 81l12-8'/%3E%3Cpath d='M70 18v8M66.5 20l7 4M66.5 24l7-4'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-event="nadal"] body::after {
+  background-image:
+    radial-gradient(circle, rgba(154, 47, 43, .16) 1.6px, transparent 2.2px),
+    radial-gradient(circle, rgba(47, 107, 74, .12) 1.2px, transparent 1.8px);
+  background-size: 140px 140px, 90px 90px;
+  background-position: 0 0, 40px 60px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-event="nadal"] body::after { animation: murdokuer-snow 30s linear infinite; }
+}
+@keyframes murdokuer-snow {
+  from { background-position: 0 0, 40px 60px; }
+  to { background-position: 40px 840px, 100px 600px; }
+}
+
+/* ---- Samaín: cabaza e morado, lúas e estrelas ---- */
+html[data-event="samain"] {
+  --bg: #f6eee3; --paper: #fffaf3;
+  --primary: #a3450e; --primary-dark: #73300a; --primary-ink: #5a2a0c;
+  --accent: #5e3a75; --accent-soft: #e08a3a; --focus: #f0b27a; --on-primary-soft: #fbd9b8;
+  --band: #efe0cf; --band-deep: #e6d0b9; --hover: #f6e3cf; --tint: #f8ecdf;
+  --line: #e6d6c4; --line-strong: #d9bfa3;
+}
+html[data-event="samain"] body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg opacity='.16'%3E%3Cpath d='M40 22a14 14 0 1 0 12 22a11 11 0 1 1-12-22z' fill='%235e3a75'/%3E%3Cpath transform='translate(110 104)' d='M0 0C-4-6-12-8-20-6C-16-4-14-1-14 3C-11 0-7 0-5 3C-4 0-2-2 0-3C2-2 4 0 5 3C7 0 11 0 14 3C14-1 16-4 20-6C12-8 4-6 0 0ZM-3-1L-4-6L-1-3L1-3L4-6L3-1Z' fill='%235e3a75'/%3E%3Ccircle cx='120' cy='30' r='2' fill='%23a3450e'/%3E%3Ccircle cx='24' cy='120' r='1.6' fill='%23a3450e'/%3E%3Ccircle cx='70' cy='70' r='1.3' fill='%23a3450e'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---- Verán: azul mar e coral, ondas sobre area ---- */
+html[data-event="veran"] {
+  --bg: #f7f2e6; --paper: #fffdf7;
+  --primary: #15697b; --primary-dark: #0e4c59; --primary-ink: #0f4552;
+  --accent: #ad4420; --accent-soft: #4fb3c4; --focus: #8fd0db; --on-primary-soft: #bfe6ec;
+  --band: #e7f0ef; --band-deep: #d5e8e8; --hover: #e3f1f2; --tint: #eef6f5;
+  --line: #e2dccb; --line-strong: #cfd9d4;
+}
+html[data-event="veran"] body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 24 Q15 14 30 24 T60 24 T90 24 T120 24' fill='none' stroke='%2315697b' stroke-width='1.4' opacity='.13'/%3E%3C/svg%3E");
+}
+html[data-event="veran"] body::after {
+  background: radial-gradient(ellipse at 100% 0, rgba(255, 196, 92, .22), transparent 45%);
+}
+
+/* ---- Volta ao cole: papel pautado con marxe vermella ---- */
+html[data-event="volta"] {
+  --bg: #f5f6fa; --paper: #ffffff;
+  --primary: #34508c; --primary-dark: #253a68; --primary-ink: #23365e;
+  --accent: #b23a2e; --accent-soft: #e0a33a; --focus: #9fb3dd; --on-primary-soft: #cbd6ef;
+  --band: #e9edf6; --band-deep: #dde3f1; --hover: #e6ebf7; --tint: #eff2f9;
+  --line: #dde1ea; --line-strong: #c7cfdf;
+}
+html[data-event="volta"] body::before {
+  background-image:
+    linear-gradient(to right, transparent 0 52px, rgba(178, 58, 46, .28) 52px 54px, transparent 54px),
+    repeating-linear-gradient(to bottom, transparent 0 31px, rgba(52, 80, 140, .11) 31px 32px);
+}
+
+/* ---- Entroido: morado e laranxa, confeti ---- */
+html[data-event="entroido"] {
+  --bg: #f8f1f6; --paper: #fffcfe;
+  --primary: #6f3482; --primary-dark: #4f2360; --primary-ink: #4a2358;
+  --accent: #a5501a; --accent-soft: #e2b13c; --focus: #c9a0d6; --on-primary-soft: #e5cdee;
+  --band: #f1e5ef; --band-deep: #e8d6e6; --hover: #f1e2f0; --tint: #f6ecf4;
+  --line: #e8dbe5; --line-strong: #d9c3d6;
+}
+html[data-event="entroido"] body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg opacity='.3'%3E%3Crect x='20' y='18' width='8' height='4' rx='1' fill='%236f3482' transform='rotate(25 24 20)'/%3E%3Crect x='96' y='34' width='8' height='4' rx='1' fill='%23e2b13c' transform='rotate(-35 100 36)'/%3E%3Crect x='58' y='88' width='8' height='4' rx='1' fill='%23a5501a' transform='rotate(60 62 90)'/%3E%3Crect x='120' y='118' width='8' height='4' rx='1' fill='%231d7487' transform='rotate(10 124 120)'/%3E%3Ccircle cx='34' cy='120' r='2.4' fill='%23e2b13c'/%3E%3Ccircle cx='132' cy='76' r='2' fill='%236f3482'/%3E%3Ccircle cx='80' cy='20' r='1.8' fill='%231d7487'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---- Letras Galegas: pergamiño, tinta azul e letras soltas ---- */
+html[data-event="letras"] {
+  --bg: #f4efe3; --paper: #fffcf4;
+  --primary: #24506a; --primary-dark: #17384b; --primary-ink: #1d3d52;
+  --accent: #85562a; --accent-soft: #c49a5a; --focus: #9cb8c9; --on-primary-soft: #c9dbe6;
+  --band: #ece5d4; --band-deep: #e2d8c2; --hover: #ede6d6; --tint: #f3eee2;
+  --line: #e3dccb; --line-strong: #d3c8b0;
+}
+html[data-event="letras"] body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg font-family='Georgia, serif' fill='%2324506a' opacity='.07'%3E%3Ctext x='18' y='46' font-size='34' font-style='italic'%3Ea%3C/text%3E%3Ctext x='112' y='70' font-size='26'%3E%C3%B1%3C/text%3E%3Ctext x='58' y='132' font-size='30'%3EX%3C/text%3E%3Ctext x='138' y='160' font-size='22'%3E%C2%AB%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+
+@media (max-width: 700px) {
+  html[data-event] .intro::before { top: 14px; right: 8px; font-size: 72px; opacity: .08; }
+}

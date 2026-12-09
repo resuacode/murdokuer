@@ -5,6 +5,8 @@
 // - La persona culpable es la única que está a solas con la víctima en su habitación.
 // Cada caso sale de una semilla numérica: la misma semilla y el mismo nivel dan el mismo caso.
 
+import { NAME_POOL, OBJECT_DEFS, THEMES } from './themes.js';
+
 export const DIFFICULTIES = {
   facil: {
     size: 4,
@@ -38,17 +40,18 @@ export const DIFFICULTIES = {
   },
 };
 
-export const OBJECTS = {
-  silla: { emoji: '🪑', occupiable: true },
-  sofa: { emoji: '🛋️', occupiable: true },
-  cama: { emoji: '🛏️', occupiable: true },
-  planta: { emoji: '🪴', occupiable: false },
-  estanteria: { emoji: '📚', occupiable: false },
-  tele: { emoji: '📺', occupiable: false },
-  piano: { emoji: '🎹', occupiable: false },
+// Niveles de los eventos de temporada: 5×5, 7×7 y 9×9.
+export const EVENT_LEVELS = {
+  facil: { ...DIFFICULTIES.media, size: 5, rooms: 4 },
+  media: { ...DIFFICULTIES.experto, size: 7, rooms: 6 },
+  dificil: { ...DIFFICULTIES.maestro, size: 9, rooms: 8 },
 };
-const OCCUPIABLE = Object.keys(OBJECTS).filter((key) => OBJECTS[key].occupiable);
-const BLOCKING = Object.keys(OBJECTS).filter((key) => !OBJECTS[key].occupiable);
+
+// Muebles de todos los escenarios (ver src/themes.js).
+export const OBJECTS = OBJECT_DEFS;
+// Muebles del escenario de siempre (la casa).
+const OCCUPIABLE = ['silla', 'sofa', 'cama'];
+const BLOCKING = ['planta', 'estanteria', 'tele', 'piano'];
 
 // Identificadores internos: los textos de cada idioma están en src/i18n/locales.
 const ROOMS = ['cocina', 'salon', 'biblioteca', 'dormitorio', 'comedor', 'estudio', 'vestibulo', 'invernadero', 'despacho', 'desvan', 'bodega', 'galeria'];
@@ -332,15 +335,23 @@ function chooseClues(puzzle, settings) {
   return chosen;
 }
 
-function buildCase(settings) {
+// Personajes de un evento: papeles del escenario con nombres al azar según su género.
+function themePeople(theme, size) {
+  const roles = [...shuffle(theme.suspects).slice(0, size - 1), { ...pick(theme.victims), victim: true }];
+  const names = { f: shuffle(NAME_POOL.f), m: shuffle(NAME_POOL.m) };
+  return roles.map(({ role, emoji, gender, victim }) => ({ id: names[gender].pop(), emoji, gender, role, ...(victim ? { victim } : {}) }));
+}
+
+function buildCase(settings, theme) {
   const { size } = settings;
   const roomGrid = generateRooms(size, settings.rooms);
   if (!roomGrid) return null;
   const victimIndex = size - 1;
-  const people = [
-    ...shuffle(SUSPECTS).slice(0, size - 1),
-    { ...pick(VICTIMS), victim: true },
-  ];
+  const people = theme
+    ? themePeople(theme, size)
+    : [...shuffle(SUSPECTS).slice(0, size - 1), { ...pick(VICTIMS), victim: true }];
+  const occupiable = theme ? theme.occupiable : OCCUPIABLE;
+  const blocking = theme ? theme.blocking : BLOCKING;
   const columns = shuffle(Array.from({ length: size }, (_, index) => index));
   const rows = shuffle(Array.from({ length: size }, (_, index) => index));
   const solution = people.map((_, index) => ({ row: rows[index], col: columns[index] }));
@@ -356,16 +367,16 @@ function buildCase(settings) {
     for (let col = 0; col < size; col++) {
       const roll = random();
       if (occupied.has(row * size + col)) {
-        if (roll < 0.55) objects[row][col] = pick(OCCUPIABLE);
+        if (roll < 0.55) objects[row][col] = pick(occupiable);
       } else if (roll < 0.3) {
-        objects[row][col] = pick(BLOCKING);
+        objects[row][col] = pick(blocking);
       } else if (roll < 0.45) {
-        objects[row][col] = pick(OCCUPIABLE);
+        objects[row][col] = pick(occupiable);
       }
     }
   }
-  const rooms = shuffle(ROOMS).slice(0, settings.rooms);
-  const titleIndex = Math.floor(random() * TITLE_COUNT);
+  const rooms = shuffle(theme ? theme.rooms : ROOMS).slice(0, settings.rooms);
+  const titleIndex = Math.floor(random() * (theme ? theme.titleCount : TITLE_COUNT));
   const puzzle = { size, roomGrid, rooms, objects, people, solution, murderer, victim: victimIndex, crimeRoom, titleIndex };
   const clues = chooseClues(puzzle, settings);
   if (!clues) return null;
@@ -378,14 +389,19 @@ function buildCase(settings) {
   };
 }
 
-export function generatePuzzle(difficulty = 'media', seed = randomSeed()) {
-  const settings = DIFFICULTIES[difficulty];
+// Caso del juego normal o, con `event`, de un evento de temporada (con su escenario y niveles).
+export function generatePuzzle(difficulty = 'media', seed = randomSeed(), event = null) {
+  const theme = event ? THEMES[event] : null;
+  if (event && !theme) throw new Error(`Evento desconocido: ${event}`);
+  const levels = theme ? EVENT_LEVELS : DIFFICULTIES;
+  const settings = levels[difficulty];
   if (!settings) throw new Error(`Dificultad desconocida: ${difficulty}`);
-  random = seededRandom(seed * 31 + Object.keys(DIFFICULTIES).indexOf(difficulty));
+  const eventSalt = theme ? 1000 * (Object.keys(THEMES).indexOf(event) + 1) : 0;
+  random = seededRandom(seed * 31 + Object.keys(levels).indexOf(difficulty) + eventSalt);
   try {
     for (let attempt = 0; attempt < 1000; attempt++) {
-      const puzzle = buildCase(settings);
-      if (puzzle) return { ...puzzle, difficulty, seed, caseNumber: String(seed) };
+      const puzzle = buildCase(settings, theme);
+      if (puzzle) return { ...puzzle, difficulty, seed, caseNumber: String(seed), ...(event ? { event } : {}) };
     }
   } finally {
     random = Math.random;

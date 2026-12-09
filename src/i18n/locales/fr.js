@@ -29,15 +29,15 @@ export default {
     galeria: { name: 'Galerie', in: 'dans la galerie' },
   },
   objects: {
-    silla: { noun: 'chaise', a: 'une chaise', of: 'd’une chaise', on: 'sur une chaise' },
-    sofa: { noun: 'canapé', a: 'un canapé', of: 'd’un canapé', on: 'sur un canapé' },
-    cama: { noun: 'lit', a: 'un lit', of: 'd’un lit', on: 'sur un lit' },
-    planta: { noun: 'plante', a: 'une plante', of: 'd’une plante', on: 'sur une plante' },
-    estanteria: { noun: 'étagère', a: 'une étagère', of: 'd’une étagère', on: 'sur une étagère' },
-    tele: { noun: 'télévision', a: 'une télévision', of: 'd’une télévision', on: 'sur une télévision' },
-    piano: { noun: 'piano', a: 'un piano', of: 'd’un piano', on: 'sur un piano' },
+    silla: { noun: 'chaise', a: 'une chaise', of: 'd’une chaise', on: 'sur une chaise', many: 'des chaises' },
+    sofa: { noun: 'canapé', a: 'un canapé', of: 'd’un canapé', on: 'sur un canapé', many: 'des canapés' },
+    cama: { noun: 'lit', a: 'un lit', of: 'd’un lit', on: 'sur un lit', many: 'des lits' },
+    planta: { noun: 'plante', a: 'une plante', of: 'd’une plante', on: 'sur une plante', many: 'des plantes' },
+    estanteria: { noun: 'étagère', a: 'une étagère', of: 'd’une étagère', on: 'sur une étagère', many: 'des étagères' },
+    tele: { noun: 'télévision', a: 'une télévision', of: 'd’une télévision', on: 'sur une télévision', many: 'des télévisions' },
+    piano: { noun: 'piano', a: 'un piano', of: 'd’un piano', on: 'sur un piano', many: 'des pianos' },
   },
-  names: { elena: 'Hélène', ines: 'Inès', marcos: 'Marc', victor: 'Victor', rosalia: 'Rosalie' },
+  names: { elena: 'Hélène', ines: 'Inès', marcos: 'Marc', victor: 'Victor', rosalia: 'Rosalie', lucia: 'Lucie', andres: 'André', martin: 'Martin', tomas: 'Thomas' },
   roles: {
     cook: 'la cuisinière', gardener: 'le jardinier', doctor: 'la médecin', mechanic: 'le mécanicien',
     painter: 'la peintre', butler: 'le majordome', grandmother: 'la grand-mère', teacher: 'le professeur',
@@ -59,7 +59,7 @@ export default {
   story: 'Cette nuit, quelqu’un n’est pas sorti vivant de la maison. Placez les personnes impliquées sur le plan et découvrez qui s’est retrouvé seul avec la victime.',
   rules: [
     `Placez chaque personne (les suspects et la victime) sur une case${NB}: chaque ligne et chaque colonne contient exactement une personne.`,
-    'On peut se trouver sur une chaise, un canapé ou un lit, mais pas sur une case occupée par une plante, une étagère, une télévision ou un piano.',
+    (sit, block) => `On peut se trouver sur ${sit}, mais pas sur une case occupée par ${block}.`,
     `«${NB}À côté de${NB}» signifie sur une case voisine (au-dessus, en dessous, à gauche ou à droite) dans la même pièce.`,
     `Le nord est en haut. «${NB}Plus au nord${NB}» signifie sur n’importe quelle ligne plus haute${NB}; «${NB}exactement une ligne${NB}», sur la ligne voisine.`,
     'Tous les indices sont vrais. La personne coupable est la seule qui se trouvait seule avec la victime dans une pièce.',
@@ -68,8 +68,8 @@ export default {
     switch (type) {
       case 'inRoom': return `${a.name} était ${room.in}.`;
       case 'notInRoom': return `${a.name} n’était pas ${room.in}.`;
-      case 'onObject': return object.key === 'cama'
-        ? `${a.name} était allongé${e(a)} sur un lit.`
+      case 'onObject': return object.pose === 'lie'
+        ? `${a.name} était allongé${e(a)} ${object.on}.`
         : `${a.name} était assis${e(a)} ${object.on}.`;
       case 'besideObject': return `${a.name} était à côté ${object.of}.`;
       case 'onFloor': return `${a.name} n’était ni assis${e(a)} ni allongé${e(a)}${NB}: il n’y avait aucun meuble sur sa case.`;

@@ -27,13 +27,13 @@ export default {
     galeria: { name: 'Galería', in: 'en la galería' },
   },
   objects: {
-    silla: { noun: 'silla', a: 'una silla', on: 'en una silla' },
-    sofa: { noun: 'sofá', a: 'un sofá', on: 'en un sofá' },
-    cama: { noun: 'cama', a: 'una cama', on: 'en una cama' },
-    planta: { noun: 'planta', a: 'una planta', on: 'en una planta' },
-    estanteria: { noun: 'estantería', a: 'una estantería', on: 'en una estantería' },
-    tele: { noun: 'televisión', a: 'una televisión', on: 'en una televisión' },
-    piano: { noun: 'piano', a: 'un piano', on: 'en un piano' },
+    silla: { noun: 'silla', a: 'una silla', on: 'en una silla', many: 'sillas' },
+    sofa: { noun: 'sofá', a: 'un sofá', on: 'en un sofá', many: 'sofás' },
+    cama: { noun: 'cama', a: 'una cama', on: 'en una cama', many: 'camas' },
+    planta: { noun: 'planta', a: 'una planta', on: 'en una planta', many: 'plantas' },
+    estanteria: { noun: 'estantería', a: 'una estantería', on: 'en una estantería', many: 'estanterías' },
+    tele: { noun: 'televisión', a: 'una televisión', on: 'en una televisión', many: 'televisiones' },
+    piano: { noun: 'piano', a: 'un piano', on: 'en un piano', many: 'pianos' },
   },
   names: {},
   roles: {
@@ -57,7 +57,7 @@ export default {
   story: 'Esta noche alguien no salió con vida de la casa. Ordena a los implicados en el plano y descubre quién se quedó a solas con la víctima.',
   rules: [
     'Coloca a cada persona (los sospechosos y la víctima) en una casilla: en cada fila y en cada columna hay exactamente una persona.',
-    'Se puede estar en sillas, sofás y camas, pero no en casillas con plantas, estanterías, televisiones o pianos.',
+    (sit, block) => `Se puede estar en ${sit}, pero no en casillas con ${block}.`,
     '«Junto a» significa en una casilla contigua (arriba, abajo, a la izquierda o a la derecha) de la misma habitación.',
     'El norte está arriba. «Más al norte» significa en cualquier fila superior; «justo una fila», en la fila de al lado.',
     'Todas las pistas son ciertas. La persona culpable es la única que estaba a solas con la víctima en una habitación.',
@@ -66,8 +66,8 @@ export default {
     switch (type) {
       case 'inRoom': return `${a.name} estaba ${room.in}.`;
       case 'notInRoom': return `${a.name} no estuvo ${room.in}.`;
-      case 'onObject': return object.key === 'cama'
-        ? `${a.name} estaba tumbad${e(a)} en una cama.`
+      case 'onObject': return object.pose === 'lie'
+        ? `${a.name} estaba tumbad${e(a)} ${object.on}.`
         : `${a.name} estaba sentad${e(a)} ${object.on}.`;
       case 'besideObject': return `${a.name} estaba junto a ${object.a}.`;
       case 'onFloor': return `${a.name} no estaba ni sentad${e(a)} ni tumbad${e(a)}: su casilla no tenía muebles.`;

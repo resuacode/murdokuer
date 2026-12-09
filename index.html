@@ -21,6 +21,21 @@
       </header>
 
       <main>
+        <section id="event" class="event-banner" aria-labelledby="event-name" hidden>
+          <div class="event-inner">
+            <div class="event-head">
+              <span id="event-emoji" class="event-emoji" aria-hidden="true"></span>
+              <div>
+                <span id="event-kicker" class="event-kicker"></span>
+                <h2 id="event-name"></h2>
+                <p id="event-tagline" class="event-tagline"></p>
+              </div>
+            </div>
+            <div id="event-levels" class="event-levels" role="group"></div>
+            <p id="event-status" class="event-status" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
         <section class="intro">
           <div class="eyebrow"><span></span> <span data-i18n="eyebrow">O PASATEMPO DETECTIVESCO</span></div>
           <h1 data-i18n-html="heroHtml">Un misterio en<br /><em>cada páxina.</em></h1>
@@ -50,6 +65,10 @@
               <fieldset class="booklet-levels">
                 <legend data-i18n="bookletLevelLegend">1. Dificultade</legend>
                 <div id="booklet-levels" class="booklet-options"></div>
+              </fieldset>
+              <fieldset id="booklet-event" class="booklet-levels booklet-event" hidden>
+                <legend id="booklet-event-legend"></legend>
+                <div id="booklet-event-levels" class="booklet-options"></div>
               </fieldset>
               <div class="booklet-count">
                 <label for="booklet-count" data-i18n="bookletCountLabel">2. Número de casos</label>

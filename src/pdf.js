@@ -1,8 +1,9 @@
 import { jsPDF } from 'jspdf';
 import { OBJECTS, cellLabel } from './puzzle.js';
 import { ROOM_COLORS, clueEmoji, labelCells, letter } from './board.js';
-import { caseTitle, clueText, dictionary, levelName, objectText, personText, roomText, slug } from './i18n/content.js';
+import { caseTitle, clueText, dictionary, eventText, levelName, objectText, personText, roomText, rulesFor, slug, storyFor } from './i18n/content.js';
 import { locale } from './i18n/index.js';
+import { findEvent } from './events.js';
 
 const INK = '#232b28';
 const GREEN = '#426b5a';
@@ -46,6 +47,18 @@ function createWriter(pdf) {
 }
 
 function pageFrame(pdf, write, puzzle, pageLabel, heading, code) {
+  // Edición especial: franja de color del evento en la parte superior de la hoja.
+  if (puzzle.event) {
+    const event = findEvent(puzzle.event);
+    const label = dictionary(code).ui.eventBadge(eventText(puzzle.event, code).name);
+    pdf.setFillColor(event.accent);
+    pdf.rect(0, 0, 297, 8, 'F');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7.5);
+    const width = pdf.getTextWidth(label);
+    write.emoji(event.emoji, 148.5 - width / 2 - 6, 1.6, 4.8);
+    write.text(label, 148.5 + 1, 5.4, 7.5, '#ffffff', 'bold', { align: 'center' });
+  }
   write.text(`MURDOKUER  /  ${dictionary(code).ui.caseNumber(puzzle.caseNumber)}`, 18, 16, 9, INK, 'bold');
   write.text(heading, 279, 16, 8, GREEN, 'bold', { align: 'right' });
   pdf.setDrawColor(LINE);
@@ -114,25 +127,37 @@ function drawBoard(pdf, write, puzzle, { x, y, width, showSolution, code }) {
   }
 }
 
-function drawPeople(write, puzzle, { x, y, width, code }) {
-  const columns = puzzle.people.length > 6 ? 4 : 3;
+function drawPeople(pdf, write, puzzle, { x, y, width, code }) {
+  const count = puzzle.people.length;
+  // 7–8 personas: 4 columnas; 9 personas: 3 × 3 con filas algo más bajas para no pisar el pie.
+  const columns = count === 7 || count === 8 ? 4 : 3;
+  const rowHeight = count > 8 ? 9.5 : 11;
   const column = width / columns;
   const victimTag = dictionary(code).ui.victimTag;
   puzzle.people.forEach((_, index) => {
     const person = personText(puzzle, index, code);
     const px = x + (index % columns) * column;
-    const py = y + Math.floor(index / columns) * 11;
+    const py = y + Math.floor(index / columns) * rowHeight;
     write.emoji(person.emoji, px, py, 8);
     write.text(person.name, px + 9.5, py + 3.6, 9, person.victim ? RED : INK, 'bold');
-    write.text(person.victim ? `${person.role} (${victimTag})` : person.role, px + 9.5, py + 7.4, columns > 3 ? 6 : 7, MUTED);
+    // El papel se encoge si no cabe en su columna («a investigadora do paranormal»).
+    const role = person.victim ? `${person.role} (${victimTag})` : person.role;
+    let size = columns > 3 ? 6 : 7;
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(size);
+    const available = column - 10.5;
+    const roleWidth = pdf.getTextWidth(role);
+    if (roleWidth > available) size = Math.max(4.5, size * (available / roleWidth));
+    write.text(role, px + 9.5, py + 7.4, size, MUTED);
   });
-  return y + Math.ceil(puzzle.people.length / columns) * 11;
+  return y + Math.ceil(count / columns) * rowHeight;
 }
 
 // Añade un caso en la página actual y su solución en la siguiente, en el idioma `code`.
 function addCase(pdf, write, puzzle, onlineUrl, { index, total, code = locale() } = {}) {
   const ui = dictionary(code).ui;
-  const { rules, story } = dictionary(code);
+  const rules = rulesFor(puzzle, code);
+  const story = storyFor(puzzle, code);
   const { title, subtitle } = caseTitle(puzzle, code);
   const clues = puzzle.clues.map((clue) => clueText(puzzle, clue, code));
   const booklet = total > 1;
@@ -161,17 +186,40 @@ function addCase(pdf, write, puzzle, onlineUrl, { index, total, code = locale() 
   write.text(subtitle, left, 50, 22, GREEN, 'italic');
   let y = write.paragraph(story, left, 58, leftWidth, 9.5, MUTED) + 4;
 
-  // Ajusta el tamaño de letra para que reglas y pistas quepan en la columna.
-  const measure = (size) => {
+  // Busca el tamaño de letra (y, si hace falta, dos columnas de pistas) con el que reglas y
+  // pistas caben en la columna izquierda. Con 9×9 puede haber unas 20 pistas.
+  const bottom = 189;
+  const gaps = (size) => ({ rule: size < 8 ? 0.8 : 1.2, clue: size < 8 ? 1.4 : 1.8 });
+  const plan = (size, columns) => {
+    pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(size);
-    const ruleLines = rules.reduce((sum, rule) => sum + pdf.splitTextToSize(rule, leftWidth - 6).length, 0);
-    const clueLines = clues.reduce((sum, clue) => sum + pdf.splitTextToSize(clue, leftWidth - 8).length, 0);
-    return 18 + (ruleLines + clueLines) * size * 0.42 + rules.length * 1.2 + clues.length * 1.8;
+    const lineHeight = size * 0.42;
+    const { rule: ruleGap, clue: clueGap } = gaps(size);
+    let cursor = y + 5;
+    for (const rule of rules) cursor += pdf.splitTextToSize(rule, leftWidth - 6).length * lineHeight + ruleGap;
+    cursor += 3 + 5;
+    const columnWidth = columns === 1 ? leftWidth : (leftWidth - 5) / 2;
+    const positions = [];
+    let column = 0;
+    let cy = cursor;
+    for (const clue of clues) {
+      const height = Math.max(pdf.splitTextToSize(clue, columnWidth - 8).length * lineHeight, size * 0.55 * 0.6) + clueGap;
+      if (cy + height - clueGap > bottom) {
+        if (column + 1 >= columns) return null;
+        column += 1;
+        cy = cursor;
+      }
+      positions.push({ x: left + column * (columnWidth + 5), y: cy, width: columnWidth });
+      cy += height;
+    }
+    return { size, positions };
   };
-  let fontSize = 9;
-  while (fontSize > 6.5 && y + measure(fontSize) > 189) fontSize -= 0.5;
-  const ruleGap = fontSize < 8 ? 0.8 : 1.2;
-  const clueGap = fontSize < 8 ? 1.4 : 1.8;
+  let layout = null;
+  for (let size = 9; size >= 7 && !layout; size -= 0.5) layout = plan(size, 1);
+  for (let size = 8.5; size >= 6 && !layout; size -= 0.5) layout = plan(size, 2);
+  layout ??= plan(6, 2) ?? plan(5.5, 2);
+  const fontSize = layout.size;
+  const { rule: ruleGap } = gaps(fontSize);
 
   write.text(ui.rulesHeading, left, y, 9, GREEN, 'bold');
   y += 5;
@@ -184,16 +232,16 @@ function addCase(pdf, write, puzzle, onlineUrl, { index, total, code = locale() 
   y += 5;
   const emojiSize = fontSize * 0.55;
   puzzle.clues.forEach((clue, clueIndex) => {
-    write.emoji(clueEmoji(puzzle, clue), left, y - emojiSize * 0.7, emojiSize);
-    const end = write.paragraph(clues[clueIndex], left + 8, y, leftWidth - 8, fontSize);
-    y = Math.max(end, y + emojiSize * 0.6) + clueGap;
+    const spot = layout.positions[clueIndex];
+    write.emoji(clueEmoji(puzzle, clue), spot.x, spot.y - emojiSize * 0.7, emojiSize);
+    write.paragraph(clues[clueIndex], spot.x + 8, spot.y, spot.width - 8, fontSize);
   });
 
   write.text(ui.boardHeading, boardX, 30, 9, GREEN, 'bold');
   write.text(ui.thinkCalm, boardX + boardWidth, 30, 8, MUTED, 'normal', { align: 'right' });
   drawBoard(pdf, write, puzzle, { x: boardX, y: 38, width: boardWidth, code });
   write.text(ui.peopleHeading, boardX, 152, 9, GREEN, 'bold');
-  const peopleEnd = drawPeople(write, puzzle, { x: boardX, y: 155, width: boardWidth, code });
+  const peopleEnd = drawPeople(pdf, write, puzzle, { x: boardX, y: 155, width: boardWidth, code });
   const answerY = Math.max(peopleEnd + 5, 185);
   write.text(ui.pdfCulpritLine, boardX, answerY, 8, INK, 'bold');
   pdf.setFont('helvetica', 'bold');
@@ -247,7 +295,8 @@ export function downloadPdf(puzzle, onlineUrl, code = locale()) {
   const { title, subtitle } = caseTitle(puzzle, code);
   setMetadata(pdf, code, `Murdokuer · ${title} ${subtitle}`);
   addCase(pdf, createWriter(pdf), puzzle, onlineUrl, { code });
-  pdf.save(dictionary(code).ui.fileCase(slug(levelName(puzzle.difficulty, code)), puzzle.caseNumber));
+  const levelSlug = slug([puzzle.event ? eventText(puzzle.event, code).name : '', levelName(puzzle.difficulty, code)].filter(Boolean).join(' '));
+  pdf.save(dictionary(code).ui.fileCase(levelSlug, puzzle.caseNumber));
 }
 
 /**

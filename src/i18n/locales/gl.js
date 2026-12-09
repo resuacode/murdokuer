@@ -30,13 +30,13 @@ export default {
     galeria: { name: 'Galería', in: 'na galería' },
   },
   objects: {
-    silla: { noun: 'cadeira', a: 'unha cadeira', on: 'nunha cadeira' },
-    sofa: { noun: 'sofá', a: 'un sofá', on: 'nun sofá' },
-    cama: { noun: 'cama', a: 'unha cama', on: 'nunha cama' },
-    planta: { noun: 'planta', a: 'unha planta', on: 'nunha planta' },
-    estanteria: { noun: 'estante', a: 'un estante', on: 'nun estante' },
-    tele: { noun: 'televisión', a: 'unha televisión', on: 'nunha televisión' },
-    piano: { noun: 'piano', a: 'un piano', on: 'nun piano' },
+    silla: { noun: 'cadeira', a: 'unha cadeira', on: 'nunha cadeira', many: 'cadeiras' },
+    sofa: { noun: 'sofá', a: 'un sofá', on: 'nun sofá', many: 'sofás' },
+    cama: { noun: 'cama', a: 'unha cama', on: 'nunha cama', many: 'camas' },
+    planta: { noun: 'planta', a: 'unha planta', on: 'nunha planta', many: 'plantas' },
+    estanteria: { noun: 'estante', a: 'un estante', on: 'nun estante', many: 'estantes' },
+    tele: { noun: 'televisión', a: 'unha televisión', on: 'nunha televisión', many: 'televisións' },
+    piano: { noun: 'piano', a: 'un piano', on: 'nun piano', many: 'pianos' },
   },
   names: {},
   roles: {
@@ -60,7 +60,7 @@ export default {
   story: 'Esta noite alguén non saíu con vida da casa. Coloca os implicados no plano e descobre quen quedou a soas coa vítima.',
   rules: [
     'Coloca cada persoa (os sospeitosos e a vítima) nunha cela: en cada fila e en cada columna hai exactamente unha persoa.',
-    'Pódese estar en cadeiras, sofás e camas, pero non en celas con plantas, estantes, televisións ou pianos.',
+    (sit, block) => `Pódese estar en ${sit}, pero non en celas con ${block}.`,
     '«Xunto a» significa nunha cela contigua (arriba, abaixo, á esquerda ou á dereita) da mesma habitación.',
     'O norte está arriba. «Máis ao norte» significa en calquera fila superior; «xusto unha fila», na fila do lado.',
     'Todas as pistas son certas. A persoa culpable é a única que estaba a soas coa vítima nunha habitación.',
@@ -69,8 +69,8 @@ export default {
     switch (type) {
       case 'inRoom': return `${a.name} estaba ${room.in}.`;
       case 'notInRoom': return `${a.name} non estivo ${room.in}.`;
-      case 'onObject': return object.key === 'cama'
-        ? `${a.name} estaba deitad${e(a)} nunha cama.`
+      case 'onObject': return object.pose === 'lie'
+        ? `${a.name} estaba deitad${e(a)} ${object.on}.`
         : `${a.name} estaba sentad${e(a)} ${object.on}.`;
       case 'besideObject': return `${a.name} estaba xunto a ${object.a}.`;
       case 'onFloor': return `${a.name} non estaba nin sentad${e(a)} nin deitad${e(a)}: na súa cela non había ningún moble.`;

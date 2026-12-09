@@ -26,15 +26,15 @@ export default {
     galeria: { name: 'Gallery', in: 'in the gallery' },
   },
   objects: {
-    silla: { noun: 'chair', a: 'a chair', on: 'on a chair' },
-    sofa: { noun: 'sofa', a: 'a sofa', on: 'on a sofa' },
-    cama: { noun: 'bed', a: 'a bed', on: 'on a bed' },
-    planta: { noun: 'plant', a: 'a plant', on: 'on a plant' },
-    estanteria: { noun: 'bookcase', a: 'a bookcase', on: 'on a bookcase' },
-    tele: { noun: 'TV', a: 'a TV', on: 'on a TV' },
-    piano: { noun: 'piano', a: 'a piano', on: 'on a piano' },
+    silla: { noun: 'chair', a: 'a chair', on: 'on a chair', many: 'chairs' },
+    sofa: { noun: 'sofa', a: 'a sofa', on: 'on a sofa', many: 'sofas' },
+    cama: { noun: 'bed', a: 'a bed', on: 'on a bed', many: 'beds' },
+    planta: { noun: 'plant', a: 'a plant', on: 'on a plant', many: 'plants' },
+    estanteria: { noun: 'bookcase', a: 'a bookcase', on: 'on a bookcase', many: 'bookcases' },
+    tele: { noun: 'TV', a: 'a TV', on: 'on a TV', many: 'TVs' },
+    piano: { noun: 'piano', a: 'a piano', on: 'on a piano', many: 'pianos' },
   },
-  names: { felix: 'Felix', victor: 'Victor' },
+  names: { felix: 'Felix', victor: 'Victor', lucia: 'Lucy', andres: 'Andrew', martin: 'Martin', tomas: 'Thomas' },
   roles: {
     cook: 'the cook', gardener: 'the gardener', doctor: 'the doctor', mechanic: 'the mechanic',
     painter: 'the painter', butler: 'the butler', grandmother: 'the grandmother', teacher: 'the teacher',
@@ -56,7 +56,7 @@ export default {
   story: 'Tonight someone did not leave the house alive. Place everyone involved on the floor plan and work out who was left alone with the victim.',
   rules: [
     'Place each person (the suspects and the victim) on a square: every row and every column holds exactly one person.',
-    'People can be on chairs, sofas and beds, but not on squares with plants, bookcases, TVs or pianos.',
+    (sit, block) => `People can be on ${sit}, but not on squares with ${block}.`,
     '“Next to” means on an adjacent square (above, below, left or right) in the same room.',
     'North is at the top. “Further north” means on any higher row; “exactly one row” means the neighbouring row.',
     'Every clue is true. The culprit is the only person who was alone with the victim in a room.',
@@ -65,8 +65,8 @@ export default {
     switch (type) {
       case 'inRoom': return `${a.name} was ${room.in}.`;
       case 'notInRoom': return `${a.name} was not ${room.in}.`;
-      case 'onObject': return object.key === 'cama'
-        ? `${a.name} was lying on a bed.`
+      case 'onObject': return object.pose === 'lie'
+        ? `${a.name} was lying ${object.on}.`
         : `${a.name} was sitting ${object.on}.`;
       case 'besideObject': return `${a.name} was next to ${object.a}.`;
       case 'onFloor': return `${a.name} was neither sitting nor lying down: there was no furniture on ${pronoun(a)} square.`;

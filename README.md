@@ -45,6 +45,41 @@ semilla dan siempre el mismo caso. Hay cinco niveles:
   Al completar el plano se acusa a la persona culpable. El avance se guarda en el
   navegador.
 
+## Eventos de temporada (edición especial)
+
+En ciertas fechas aparece una **edición especial** con su propio escenario, personajes,
+muebles, títulos e historia, y tres niveles: fácil (5 × 5), media (7 × 7) y difícil (9 × 9).
+Se juega en línea o se descarga en PDF como siempre, y también tiene opciones en el cuadernillo.
+
+| Evento | Fechas (ambos días incluidos) | Escenario |
+|---|---|---|
+| Nadal | 1 dic – 15 ene | Casa familiar en Noiteboa |
+| Samaín | 1 oct – 15 nov | Casa vella e cemiterio |
+| Verán | 1 jul – 1 sep | Praia e cámping |
+| Volta ao cole | 1 sep – 20 sep | Colexio (relato de roubo, non de asasinato) |
+| Entroido | 1 feb – 1 mar | Vila en festa |
+| Letras Galegas | 1 may – 1 jun | Biblioteca e imprenta (personaxes ficticios) |
+
+- **Activar o desactivar:** cambia `enabled` del evento en [src/events.js](src/events.js) y
+  vuelve a desplegar. Ahí también están las fechas, el color y el emoji de cada evento.
+- **Solapes:** solo se muestra un evento a la vez; si dos coinciden, gana el que acaba de
+  empezar (el 1 de septiembre ya es Volta ao cole).
+- **Previsualizar** fuera de fecha: añade `?evento=samain` (o `nadal`, `veran`, `volta`,
+  `entroido`, `letras`) a la dirección de la portada o del juego.
+- **Estilo temático:** durante un evento toda la web cambia de paleta y lleva una decoración de
+  fondo propia (copos de nieve que caen en Nadal, lunas y murciélagos en Samaín, olas en Verán,
+  papel pautado en Volta ao cole, confeti en Entroido y letras en Letras Galegas). Está en
+  [src/event-themes.css](src/event-themes.css): cada tema redefine las variables de color de
+  [src/style.css](src/style.css). La animación de la nieve se desactiva si el sistema pide
+  reducir el movimiento. Con `?evento=none` se ve la web sin tema aunque haya un evento activo.
+- Los enlaces de un caso de evento (por ejemplo, los de un PDF impreso) siguen funcionando
+  cuando el evento ya ha terminado.
+
+Los escenarios están en [src/themes.js](src/themes.js) (solo identificadores y emojis) y sus
+textos en [src/i18n/events/](src/i18n/events/). Los términos gallegos nuevos se comprobaron en
+el Dicionario da RAG (p. ej. «sancristán» y «rapsodo» son las formas recomendadas, «arañeira»
+para la tela de araña; «coveiro», «murga», «elfa» o «xeadeira» no figuran y no se usan).
+
 ## Idiomas
 
 La web, el juego en línea y los PDF están en **gallego** (idioma por defecto), español,

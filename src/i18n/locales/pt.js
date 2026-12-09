@@ -29,15 +29,15 @@ export default {
     galeria: { name: 'Galeria', in: 'na galeria' },
   },
   objects: {
-    silla: { noun: 'cadeira', a: 'uma cadeira', on: 'numa cadeira' },
-    sofa: { noun: 'sofá', a: 'um sofá', on: 'num sofá' },
-    cama: { noun: 'cama', a: 'uma cama', on: 'numa cama' },
-    planta: { noun: 'planta', a: 'uma planta', on: 'numa planta' },
-    estanteria: { noun: 'estante', a: 'uma estante', on: 'numa estante' },
-    tele: { noun: 'televisão', a: 'uma televisão', on: 'numa televisão' },
-    piano: { noun: 'piano', a: 'um piano', on: 'num piano' },
+    silla: { noun: 'cadeira', a: 'uma cadeira', on: 'numa cadeira', many: 'cadeiras' },
+    sofa: { noun: 'sofá', a: 'um sofá', on: 'num sofá', many: 'sofás' },
+    cama: { noun: 'cama', a: 'uma cama', on: 'numa cama', many: 'camas' },
+    planta: { noun: 'planta', a: 'uma planta', on: 'numa planta', many: 'plantas' },
+    estanteria: { noun: 'estante', a: 'uma estante', on: 'numa estante', many: 'estantes' },
+    tele: { noun: 'televisão', a: 'uma televisão', on: 'numa televisão', many: 'televisões' },
+    piano: { noun: 'piano', a: 'um piano', on: 'num piano', many: 'pianos' },
   },
-  names: { elena: 'Helena', gloria: 'Glória', ines: 'Inês', julia: 'Júlia', victor: 'Vítor', rosalia: 'Rosália' },
+  names: { elena: 'Helena', gloria: 'Glória', ines: 'Inês', julia: 'Júlia', victor: 'Vítor', rosalia: 'Rosália', lucia: 'Lúcia', andres: 'André', martin: 'Martim', tomas: 'Tomás' },
   roles: {
     cook: 'a cozinheira', gardener: 'o jardineiro', doctor: 'a médica', mechanic: 'o mecânico',
     painter: 'a pintora', butler: 'o mordomo', grandmother: 'a avó', teacher: 'o professor',
@@ -59,7 +59,7 @@ export default {
   story: 'Esta noite, alguém não saiu com vida da casa. Coloca os envolvidos no mapa e descobre quem ficou sozinho com a vítima.',
   rules: [
     'Coloca cada pessoa (os suspeitos e a vítima) numa quadrícula: em cada linha e em cada coluna há exatamente uma pessoa.',
-    'Pode-se estar em cadeiras, sofás e camas, mas não em quadrículas com plantas, estantes, televisões ou pianos.',
+    (sit, block) => `Pode-se estar em ${sit}, mas não em quadrículas com ${block}.`,
     '«Ao lado de» significa numa quadrícula contígua (acima, abaixo, à esquerda ou à direita) da mesma divisão.',
     'O norte fica em cima. «Mais a norte» significa em qualquer linha acima; «exatamente uma linha», na linha vizinha.',
     'Todas as pistas são verdadeiras. A pessoa culpada é a única que estava sozinha com a vítima numa divisão.',
@@ -68,8 +68,8 @@ export default {
     switch (type) {
       case 'inRoom': return `${a.name} estava ${room.in}.`;
       case 'notInRoom': return `${a.name} não esteve ${room.in}.`;
-      case 'onObject': return object.key === 'cama'
-        ? `${a.name} estava deitad${e(a)} numa cama.`
+      case 'onObject': return object.pose === 'lie'
+        ? `${a.name} estava deitad${e(a)} ${object.on}.`
         : `${a.name} estava sentad${e(a)} ${object.on}.`;
       case 'besideObject': return `${a.name} estava ao lado de ${object.a}.`;
       case 'onFloor': return `${a.name} não estava sentad${e(a)} nem deitad${e(a)}: a sua quadrícula não tinha móveis.`;

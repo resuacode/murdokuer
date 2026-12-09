@@ -7,8 +7,8 @@ import { dictionary, levelName } from './i18n/content.js';
 
 export const ROOM_COLORS = ['#e3ede0', '#f4e8d4', '#dfe7f0', '#f2e1e3', '#e9e2f1', '#e0efeb', '#f1eed7', '#e7e5df'];
 
-export const rules = (code = locale()) => dictionary(code).rules;
-export const story = (code = locale()) => dictionary(code).story;
+export const rules = (puzzle, code = locale()) => content.rulesFor(puzzle, code);
+export const story = (puzzle, code = locale()) => content.storyFor(puzzle, code);
 export const levelLabel = (puzzle, code = locale()) => levelName(puzzle.difficulty, code);
 // Igual que en i18n/content.js, pero con el idioma activo cuando no se indica otro.
 export const caseTitle = (puzzle, code = locale()) => content.caseTitle(puzzle, code);
@@ -39,7 +39,7 @@ export const clueEmoji = (puzzle, clue) => (clue.subject === undefined ? HOUSE_E
 // Enlace para jugar en línea un caso concreto.
 export function playUrl(puzzle, code = locale(), base = window.location.href) {
   const url = new URL('jugar.html', base);
-  url.search = new URLSearchParams({ nivel: puzzle.difficulty, caso: puzzle.seed, lang: code }).toString();
+  url.search = new URLSearchParams({ ...(puzzle.event ? { evento: puzzle.event } : {}), nivel: puzzle.difficulty, caso: puzzle.seed, lang: code }).toString();
   return url.toString();
 }
 
@@ -110,6 +110,6 @@ export function renderClues(container, puzzle, { decorate } = {}) {
   }));
 }
 
-export function renderRules(container) {
-  container.replaceChildren(...rules().map((rule) => make('li', '', rule)));
+export function renderRules(container, puzzle) {
+  container.replaceChildren(...rules(puzzle).map((rule) => make('li', '', rule)));
 }

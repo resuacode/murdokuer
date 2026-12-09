@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIFFICULTIES, OBJECTS, TITLE_COUNT, generatePuzzle } from '../src/puzzle.js';
-import { LOCALES, LOCALE_ORDER, DEFAULT_LOCALE, caseTitle, clueText, personText, roomText } from '../src/i18n/content.js';
+import { LOCALES, LOCALE_ORDER, DEFAULT_LOCALE, caseTitle, clueText, personText, roomText, rulesFor, storyFor } from '../src/i18n/content.js';
+import { THEMES } from '../src/themes.js';
+import { EVENTS } from '../src/events.js';
 
 const reference = LOCALES[DEFAULT_LOCALE];
 const keys = (object) => Object.keys(object).sort();
@@ -87,10 +89,15 @@ test('todos los tipos de pista producen texto en todos los idiomas', () => {
 
 const allStrings = (code) => {
   const dict = LOCALES[code];
+  // Cada texto con función se prueba con números, con un nombre y con un objeto de datos.
+  const attempt = (fn, ...args) => { try { return String(fn(...args)); } catch { return ''; } };
   const ui = Object.values(dict.ui).map((value) => (typeof value === 'function'
-    ? String(value(1, 2, 3)) + String(value({ murderer: 'M', role: 'r', victim: 'V', roomIn: 'x', time: 't', extras: 'e', cell: 'A1', room: 'R', object: 'o', person: 'p', name: 'N', on: 'o' }))
+    ? attempt(value, 1, 2, 3) + attempt(value, 'Nn', 2, 3) + attempt(value, { murderer: 'M', role: 'r', victim: 'V', roomIn: 'x', time: 't', extras: 'e', cell: 'A1', room: 'R', object: 'o', person: 'p', name: 'N', on: 'o' })
     : value));
-  return [...ui, ...dict.rules, dict.story, ...dict.titles.flat(), ...Object.values(dict.roles), ...syntheticTexts(code)].join('\n').replace(/<[^>]+>/g, ' ');
+  const events = Object.values(dict.events).flatMap((event) => [event.name, event.tagline, event.story, ...event.titles.flat(), ...Object.values(event.rooms).flatMap((room) => [room.name, room.in])]);
+  const objects = Object.values(dict.objects).flatMap((object) => Object.values(object));
+  const rules = [null, ...Object.keys(THEMES)].flatMap((event) => rulesFor(event ? { event } : null, code));
+  return [...ui, ...rules, dict.story, ...events, ...objects, ...dict.titles.flat(), ...Object.values(dict.roles), ...syntheticTexts(code)].join('\n').replace(/<[^>]+>/g, ' ');
 };
 
 test('el gallego no mezcla formas castellanas ni portuguesas', () => {
@@ -112,3 +119,42 @@ test('el portugués no mezcla formas gallegas ni castellanas', () => {
 test('el francés usa espacio de no separación antes de los dos puntos', () => {
   assert.doesNotMatch(allStrings('fr'), / [:?!]/);
 });
+
+for (const code of LOCALE_ORDER) {
+  const dict = LOCALES[code];
+
+  test(`[${code}] tiene los textos de todos los eventos y escenarios`, () => {
+    assert.deepEqual(keys(dict.events), keys(THEMES));
+    assert.deepEqual(keys(dict.events), EVENTS.map((event) => event.id).sort());
+    for (const [event, theme] of Object.entries(THEMES)) {
+      const texts = dict.events[event];
+      assert.ok(texts.name && texts.tagline && texts.story, `${code}.${event}`);
+      assert.equal(texts.titles.length, theme.titleCount, `${code}.${event} títulos`);
+      for (const room of theme.rooms) assert.ok(dict.rooms[room]?.name && dict.rooms[room]?.in, `${code} sala ${room}`);
+      for (const person of [...theme.suspects, ...theme.victims]) assert.ok(dict.roles[person.role], `${code} papel ${person.role}`);
+      for (const object of [...theme.occupiable, ...theme.blocking]) {
+        assert.ok(dict.objects[object]?.a && dict.objects[object]?.many, `${code} mueble ${object}`);
+        if (OBJECTS[object].occupiable) assert.ok(dict.objects[object].on, `${code} mueble ${object} (on)`);
+      }
+      const rules = rulesFor({ event }, code);
+      assert.equal(rules.length, 5);
+      assert.ok(rules.every((rule) => typeof rule === 'string' && !rule.includes('undefined')), `${code}.${event} reglas`);
+      assert.equal(storyFor({ event }, code), texts.story);
+    }
+  });
+
+  test(`[${code}] las pistas de los eventos son frases completas`, () => {
+    for (const event of Object.keys(THEMES)) {
+      for (const difficulty of ['facil', 'media', 'dificil']) {
+        const puzzle = generatePuzzle(difficulty, 9100, event);
+        assert.ok(caseTitle(puzzle, code).title);
+        for (let i = 0; i < puzzle.people.length; i++) assert.ok(personText(puzzle, i, code).name, `${code} ${event} persona ${i}`);
+        for (const clue of puzzle.clues) {
+          const text = clueText(puzzle, clue, code);
+          assert.match(text, /^[A-ZÁÉÍÓÚÀÂÊÔÕÇÑÈ][^]*\.$/u, `${code}: ${text}`);
+          assert.doesNotMatch(text, /undefined|NaN|\$\{|\s{2}/, `${code}: ${text}`);
+        }
+      }
+    }
+  });
+}

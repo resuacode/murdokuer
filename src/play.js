@@ -1,13 +1,15 @@
-import { DIFFICULTIES, canOccupy, cellLabel } from './puzzle.js';
+import { DIFFICULTIES, EVENT_LEVELS, canOccupy, cellLabel } from './puzzle.js';
+import { currentEvent, findEvent } from './events.js';
 import { caseTitle, levelLabel, personText, playUrl, renderBoard, renderClues, renderRules, roomText } from './board.js';
 import { createPuzzle } from './generate.js';
 import {
   clueStatus, conflicts, formatTime, giveHint, isComplete, isSolved, newGame, personAt, place, remove, reveal, toggleMark, wrongPlacements,
 } from './game.js';
 import { locale, mountLanguagePicker, onLocaleChange, t, translateDocument } from './i18n/index.js';
-import { levelName, objectText } from './i18n/content.js';
+import { eventText, levelName, objectText } from './i18n/content.js';
 import './style.css';
 import './play.css';
+import { applyEventTheme } from './event-theme.js';
 
 const $ = (selector) => document.querySelector(selector);
 const elements = {
@@ -27,6 +29,7 @@ const elements = {
   verdictText: $('#verdict-text'),
   verdictEyebrow: $('#verdict-eyebrow'),
   suspects: $('#suspects'),
+  eventBadge: $('#event-badge'),
 };
 
 const MARK = 'mark';
@@ -44,7 +47,7 @@ const person = (index) => personText(puzzle, index, locale());
 
 // ---- Guardado local (comodidad: si falla, la partida sigue funcionando) ----------
 
-const storageKey = () => `murdokuer:${puzzle.difficulty}:${puzzle.seed}`;
+const storageKey = () => `murdokuer:${puzzle.event ? `${puzzle.event}:` : ''}${puzzle.difficulty}:${puzzle.seed}`;
 function save() {
   try { localStorage.setItem(storageKey(), JSON.stringify(game)); } catch { /* sin almacenamiento */ }
 }
@@ -81,7 +84,17 @@ function renderHeader() {
   elements.keysHelp.textContent = t('keysHelp', puzzle.people.length);
   document.title = t('playDocTitle', `${title} ${subtitle}`);
   for (const button of elements.levels.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.difficulty === puzzle.difficulty));
+    const sameEvent = (button.dataset.event || null) === (puzzle.event ?? null);
+    button.setAttribute('aria-pressed', String(sameEvent && button.dataset.difficulty === puzzle.difficulty));
+  }
+  // Estilo temático: el del caso de evento abierto o, si no, el del evento activo.
+  applyEventTheme(puzzle.event ?? currentEvent()?.id);
+  // Insignia de la edición especial.
+  const event = puzzle.event ? findEvent(puzzle.event) : null;
+  elements.eventBadge.hidden = !event;
+  if (event) {
+    elements.eventBadge.style.setProperty('--event-accent', event.accent);
+    elements.eventBadge.textContent = `${event.emoji} ${t('eventBadge', eventText(event.id, locale()).name)}`;
   }
 }
 
@@ -293,7 +306,7 @@ function renderVerdict() {
     const again = document.createElement('button');
     again.type = 'button';
     again.textContent = t('anotherCase', levelLabel(puzzle).toLowerCase());
-    again.addEventListener('click', () => { elements.verdict.close(); startCase(puzzle.difficulty); });
+    again.addEventListener('click', () => { elements.verdict.close(); startCase(puzzle.difficulty, undefined, puzzle.event ?? null); });
     elements.suspects.append(again);
     return;
   }
@@ -421,15 +434,15 @@ async function share() {
 
 function updateUrl() {
   const url = new URL(window.location.href);
-  url.search = new URLSearchParams({ nivel: puzzle.difficulty, caso: puzzle.seed, lang: locale() }).toString();
+  url.search = new URLSearchParams({ ...(puzzle.event ? { evento: puzzle.event } : {}), nivel: puzzle.difficulty, caso: puzzle.seed, lang: locale() }).toString();
   window.history.replaceState(null, '', url);
 }
 
-async function startCase(difficulty, seed) {
+async function startCase(difficulty, seed, event = null) {
   sayKey('preparing');
   elements.board.classList.add('loading');
   try {
-    puzzle = await createPuzzle(difficulty, seed);
+    puzzle = await createPuzzle(difficulty, seed, event);
   } catch (error) {
     console.error(error);
     sayKey('loadError');
@@ -442,8 +455,10 @@ async function startCase(difficulty, seed) {
   highlighted = new Set();
   tool = nextUnplaced(-1);
   focusIndex = 0;
-  savePreference('nivel', difficulty);
+  if (!event) savePreference('nivel', difficulty);
   updateUrl();
+  renderRules($('#rules'), puzzle);
+  buildLevelPicker();
   renderHeader();
   renderAll();
   if (game.finished === 'solved') sayKey('alreadySolved');
@@ -454,23 +469,39 @@ async function startCase(difficulty, seed) {
   }
 }
 
+// Niveles normales y, con un evento activo (o un caso de evento abierto), los de la edición especial.
 function buildLevelPicker() {
   elements.levels.replaceChildren();
-  for (const [key, settings] of Object.entries(DIFFICULTIES)) {
+  const chip = (key, settings, event) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'level-chip';
+    button.className = event ? 'level-chip event-chip' : 'level-chip';
     button.dataset.difficulty = key;
+    if (event) button.dataset.event = event.id;
     button.innerHTML = '<b></b><small></small>';
     button.querySelector('b').textContent = levelName(key, locale());
     button.querySelector('small').textContent = `${settings.size} × ${settings.size}`;
-    button.setAttribute('aria-pressed', String(puzzle?.difficulty === key));
+    button.setAttribute('aria-pressed', String(puzzle?.difficulty === key && (puzzle?.event ?? null) === (event?.id ?? null)));
     button.addEventListener('click', () => {
       if (game && !game.finished && game.placements.some(Boolean) && !window.confirm(t('confirmLeave'))) return;
-      startCase(key);
+      startCase(key, undefined, event?.id ?? null);
     });
-    elements.levels.append(button);
-  }
+    return button;
+  };
+  for (const [key, settings] of Object.entries(DIFFICULTIES)) elements.levels.append(chip(key, settings, null));
+  const event = puzzle?.event ? findEvent(puzzle.event) : currentEvent();
+  if (!event) return;
+  const name = eventText(event.id, locale()).name;
+  const group = document.createElement('div');
+  group.className = 'event-chips';
+  group.style.setProperty('--event-accent', event.accent);
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', t('eventLevelsAria', name));
+  const label = document.createElement('span');
+  label.className = 'event-chips-label';
+  label.textContent = `${event.emoji} ${name}`;
+  group.append(label, ...Object.entries(EVENT_LEVELS).map(([key, settings]) => chip(key, settings, event)));
+  elements.levels.append(group);
 }
 
 function moveFocus(delta) {
@@ -526,14 +557,14 @@ $('#share').addEventListener('click', share);
 
 // ---- Idioma -------------------------------------------------------------------------
 
+applyEventTheme(currentEvent()?.id);
 mountLanguagePicker($('#language'));
 translateDocument();
-renderRules($('#rules'));
 buildLevelPicker();
 onLocaleChange(() => {
-  renderRules($('#rules'));
   buildLevelPicker();
   if (!puzzle) return;
+  renderRules($('#rules'), puzzle);
   updateUrl();
   renderHeader();
   renderAll();
@@ -543,6 +574,13 @@ onLocaleChange(() => {
 
 const params = new URLSearchParams(window.location.search);
 const requested = params.get('nivel');
-const difficulty = DIFFICULTIES[requested] ? requested : DIFFICULTIES[readPreference('nivel')] ? readPreference('nivel') : 'media';
 const seed = Number(params.get('caso'));
-startCase(difficulty, Number.isInteger(seed) && seed > 0 ? seed : undefined);
+const validSeed = Number.isInteger(seed) && seed > 0 ? seed : undefined;
+// Un enlace de evento (p. ej. de un PDF impreso) abre ese caso aunque el evento ya no esté activo.
+const linkedEvent = findEvent(params.get('evento'));
+if (linkedEvent && EVENT_LEVELS[requested]) {
+  startCase(requested, validSeed, linkedEvent.id);
+} else {
+  const difficulty = DIFFICULTIES[requested] ? requested : DIFFICULTIES[readPreference('nivel')] ? readPreference('nivel') : 'media';
+  startCase(difficulty, validSeed);
+}
